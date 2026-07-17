@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #00873e;
+  --color-primary-hover: #00a94c;
+  --color-primary-soft: rgba(0, 135, 62, 0.16);
+  --color-accent: #22c55e;
+
+  --color-neutral-50: #f7f8f8;
+  --color-neutral-100: #eceeef;
+  --color-neutral-200: #d6d9db;
+  --color-neutral-300: #b4b8bc;
+  --color-neutral-400: #8a8f95;
+  --color-neutral-500: #5c6066;
+  --color-neutral-600: #3a3e42;
+  --color-neutral-700: #24272b;
+  --color-neutral-800: #16181b;
+  --color-neutral-900: #0b0c0e;
+
+  /* Warm palette: used from the portfolio gallery onward (contact, footer).
+     Kept separate from the dark "neutral" ramp above rather than inverting
+     it, since the two ramps are simultaneously visible during the scroll
+     transition and need independent light/dark endpoints. */
+  --color-warm-50: #faf5ec;
+  --color-warm-100: #f5eddc;
+  --color-warm-200: #e8dcc0;
+  --color-warm-300: #d8c7a3;
+  --color-warm-400: #ad9a78;
+  --color-warm-500: #86775c;
+  --color-warm-600: #6b5f4d;
+  --color-warm-700: #4a4235;
+  --color-warm-800: #2f2a22;
+  --color-warm-900: #241f16;
+  --color-amber-glow: #d99a3d;
+
+  --color-success: #22c55e;
+  --color-warning: #d99a3d;
+  --color-error: #e5484d;
+
+  --background: var(--color-neutral-900);
+  --foreground: var(--color-neutral-50);
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-accent: var(--color-accent);
+
+  --color-neutral-50: var(--color-neutral-50);
+  --color-neutral-100: var(--color-neutral-100);
+  --color-neutral-200: var(--color-neutral-200);
+  --color-neutral-300: var(--color-neutral-300);
+  --color-neutral-400: var(--color-neutral-400);
+  --color-neutral-500: var(--color-neutral-500);
+  --color-neutral-600: var(--color-neutral-600);
+  --color-neutral-700: var(--color-neutral-700);
+  --color-neutral-800: var(--color-neutral-800);
+  --color-neutral-900: var(--color-neutral-900);
+
+  --color-warm-50: var(--color-warm-50);
+  --color-warm-100: var(--color-warm-100);
+  --color-warm-200: var(--color-warm-200);
+  --color-warm-300: var(--color-warm-300);
+  --color-warm-400: var(--color-warm-400);
+  --color-warm-500: var(--color-warm-500);
+  --color-warm-600: var(--color-warm-600);
+  --color-warm-700: var(--color-warm-700);
+  --color-warm-800: var(--color-warm-800);
+  --color-warm-900: var(--color-warm-900);
+  --color-amber-glow: var(--color-amber-glow);
+
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-error: var(--color-error);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Sticky header is h-18 (72px); land anchored sections below it instead of
+   partially behind it. */
+section[id] {
+  scroll-margin-top: 4.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
