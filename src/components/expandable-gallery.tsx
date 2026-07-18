@@ -416,18 +416,24 @@ export function ExpandableGallery() {
                       layout="position"
                       animate={
                         !isExpanded
-                          ? {
-                              scale: isHovered ? 1.06 : 1,
-                              y: isHovered ? -10 : 0,
-                              boxShadow: isHovered
-                                ? "0 28px 54px -14px rgba(0,0,0,0.6)"
-                                : "0 20px 50px -14px rgba(0,0,0,0.35)",
-                            }
+                          ? { scale: isHovered ? 1.06 : 1, y: isHovered ? -10 : 0 }
                           : { scale: 1 }
                       }
                       transition={hoverTransition}
+                      // box-shadow can't be GPU-composited like transform, so
+                      // it's kept out of the spring `animate` above (which
+                      // was repainting it every frame during the open/close
+                      // transition) and left to a plain CSS transition that
+                      // only fires on hover, not on every layout tick.
+                      style={{
+                        boxShadow: !isExpanded
+                          ? isHovered
+                            ? "0 28px 54px -14px rgba(0,0,0,0.6)"
+                            : "0 20px 50px -14px rgba(0,0,0,0.35)"
+                          : undefined,
+                      }}
                       className={cn(
-                        "pointer-events-none relative h-full w-full overflow-hidden bg-neutral-800",
+                        "pointer-events-none relative h-full w-full overflow-hidden bg-neutral-800 transition-shadow duration-300",
                         isExpanded
                           ? "rounded-[2rem] border-4 border-neutral-900 shadow-lg md:rounded-[3rem] md:border-[6px]"
                           : "rounded-[2.5rem] border-[6px] border-neutral-900 md:rounded-[3rem]"
