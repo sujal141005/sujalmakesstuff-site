@@ -1,11 +1,11 @@
 "use client";
 
-import { motion, AnimatePresence, LayoutGroup } from "motion/react";
-import React, { useState, useId, useRef } from "react";
+import { motion, AnimatePresence, LayoutGroup, type Variants } from "motion/react";
+import React, { useState, useId, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useOutsideClick } from "@/hooks/use-outside-click";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -166,10 +166,41 @@ const hoverTransition = {
   mass: 0.9,
 } as const;
 
+// Same small-offset slide + loop-navigation pattern as the Portfolio
+// section's lightbox (parallax-floating.tsx) for consistent behavior.
+const slideVariants: Variants = {
+  enter: (direction: number) => ({ x: direction > 0 ? 60 : -60, opacity: 0 }),
+  center: { x: 0, opacity: 1 },
+  exit: (direction: number) => ({ x: direction > 0 ? -60 : 60, opacity: 0 }),
+};
+
+const SWIPE_THRESHOLD = 50;
+
 export function ExpandableGallery() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [[activeIndex, direction], setActiveIndex] = useState<
+    [number | null, number]
+  >([null, 0]);
+  const touchStartX = useRef<number | null>(null);
+
+  const paginate = useCallback((dir: number) => {
+    setActiveIndex(([current]) => {
+      if (current === null) return [current, dir];
+      return [(current + dir + PHOTOS.length) % PHOTOS.length, dir];
+    });
+  }, []);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (deltaX > SWIPE_THRESHOLD) paginate(-1);
+    else if (deltaX < -SWIPE_THRESHOLD) paginate(1);
+  };
   // Below `sm` (640px) the teaser cards are 256px (h-64/w-64, see the card
   // className below) — at that size the un-scaled fan offsets (spread ~165px
   // between the leftmost and rightmost card) push the outer two cards mostly
@@ -197,7 +228,7 @@ export function ExpandableGallery() {
     // below), so it isn't a DOM descendant of containerRef and every click
     // inside it reads as "outside" — without this guard, opening a photo
     // would also collapse the grid behind it.
-    if (isExpanded && !activeId) {
+    if (isExpanded && activeIndex === null) {
       setIsExpanded(false);
     }
   });
@@ -217,9 +248,11 @@ export function ExpandableGallery() {
   // Matches the Portfolio lightbox (parallax-floating.tsx): Escape closes
   // it, and the body scroll locks while it's open.
   React.useEffect(() => {
-    if (!activeId) return;
+    if (activeIndex === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveId(null);
+      if (e.key === "Escape") setActiveIndex([null, 0]);
+      if (e.key === "ArrowRight") paginate(1);
+      if (e.key === "ArrowLeft") paginate(-1);
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -227,7 +260,7 @@ export function ExpandableGallery() {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [activeId]);
+  }, [activeIndex, paginate]);
 
   // Portaled to document.body for the same reason as header-1.tsx's
   // MobileMenu: containerRef animates with Framer's `layout` prop, which
@@ -245,7 +278,7 @@ export function ExpandableGallery() {
     () => false
   );
 
-  const activePhoto = activeId ? PHOTOS.find((p) => p.id === activeId) : null;
+  const activePhoto = activeIndex !== null ? PHOTOS[activeIndex] : null;
 
   return (
     <div
@@ -375,7 +408,7 @@ export function ExpandableGallery() {
                         : "absolute h-64 w-64 sm:h-72 sm:w-72"
                     )}
                     onClick={() =>
-                      isExpanded ? setActiveId(photo.id) : setIsExpanded(true)
+                      isExpanded ? setActiveIndex([index, 0]) : setIsExpanded(true)
                     }
                   >
                     <motion.div
@@ -464,7 +497,7 @@ export function ExpandableGallery() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                onClick={() => setActiveId(null)}
+                onClick={() => setActiveIndex([null, 0])}
                 className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
               >
                 <motion.div
@@ -473,31 +506,65 @@ export function ExpandableGallery() {
                   exit={{ opacity: 0, scale: 0.95, y: 12 }}
                   transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] }}
                   onClick={(e) => e.stopPropagation()}
-                  className="relative flex max-h-[90vh] max-w-3xl flex-col items-center"
+                  className="group relative flex max-h-[90vh] max-w-3xl flex-col items-center"
                 >
                   <button
                     type="button"
-                    onClick={() => setActiveId(null)}
+                    onClick={() => setActiveIndex([null, 0])}
                     aria-label="Close"
                     className="absolute -top-4 right-0 z-10 flex h-9 w-9 -translate-y-full items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-primary hover:text-primary"
                   >
                     <X className="h-4 w-4" />
                   </button>
-                  <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-800/80">
-                    <Image
-                      src={activePhoto.src}
-                      alt={activePhoto.caption}
-                      width={activePhoto.width}
-                      height={activePhoto.height}
-                      sizes="90vw"
-                      className="max-h-[75vh] w-auto object-contain"
-                      priority
-                    />
-                    <div className="flex flex-col gap-1 p-4">
-                      <span className="text-lg font-semibold text-neutral-50">
-                        {activePhoto.caption}
-                      </span>
-                    </div>
+
+                  <button
+                    type="button"
+                    onClick={() => paginate(-1)}
+                    aria-label="Previous photo"
+                    className="absolute left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-900/80 text-neutral-300 opacity-100 transition-opacity hover:border-primary hover:text-primary sm:opacity-0 sm:group-hover:opacity-100"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => paginate(1)}
+                    aria-label="Next photo"
+                    className="absolute right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-900/80 text-neutral-300 opacity-100 transition-opacity hover:border-primary hover:text-primary sm:opacity-0 sm:group-hover:opacity-100"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+
+                  <div
+                    onTouchStart={onTouchStart}
+                    onTouchEnd={onTouchEnd}
+                    className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-800/80"
+                  >
+                    <AnimatePresence mode="wait" initial={false} custom={direction}>
+                      <motion.div
+                        key={activeIndex}
+                        custom={direction}
+                        variants={slideVariants}
+                        initial="enter"
+                        animate="center"
+                        exit="exit"
+                        transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] }}
+                      >
+                        <Image
+                          src={activePhoto.src}
+                          alt={activePhoto.caption}
+                          width={activePhoto.width}
+                          height={activePhoto.height}
+                          sizes="90vw"
+                          className="max-h-[75vh] w-auto object-contain"
+                          priority
+                        />
+                        <div className="flex flex-col gap-1 p-4">
+                          <span className="text-lg font-semibold text-neutral-50">
+                            {activePhoto.caption}
+                          </span>
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
                   </div>
                 </motion.div>
               </motion.div>

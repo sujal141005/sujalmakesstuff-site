@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { motion, type Variants } from "framer-motion";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,114 @@ export interface PricingTier {
   description: string;
   features: string[];
   popular?: boolean;
+}
+
+// Shared card content for both the desktop grid and the mobile carousel
+// slide — only the outer wrapper (motion props, sizing) differs between them.
+function PricingCardBody({ plan }: { plan: PricingTier }) {
+  return (
+    <>
+      {plan.popular && (
+        <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white">
+          Most Popular
+        </span>
+      )}
+      <h4 className="text-base font-semibold text-neutral-50">{plan.name}</h4>
+      <p className="mt-1 text-sm text-neutral-400">{plan.description}</p>
+      <p className="mt-3 text-xl font-bold tracking-tight text-neutral-50 sm:mt-4 sm:text-2xl md:mt-5">
+        {plan.price}
+      </p>
+      <ul className="mt-3 flex flex-1 flex-col gap-2 sm:mt-4 md:mt-5 md:gap-2.5">
+        {plan.features.map((feature) => (
+          <li key={feature} className="flex items-center gap-2 text-sm text-neutral-400">
+            <CheckIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+            {feature}
+          </li>
+        ))}
+      </ul>
+      <ButtonLink
+        href="#contact"
+        variant={plan.popular ? "primary" : "outline"}
+        size="sm"
+        className="mt-4 w-full sm:mt-5 md:mt-6"
+      >
+        Get a Quote
+      </ButtonLink>
+    </>
+  );
+}
+
+const SWIPE_THRESHOLD = 50;
+
+// Mobile-only (rendered `sm:hidden`, parallel to the `hidden sm:grid` desktop
+// layout below): one card per slide instead of the desktop grid, since
+// stacking every tier vertically on a narrow screen made these sections
+// much longer than they needed to be.
+function PricingCarousel({ plans }: { plans: PricingTier[] }) {
+  const initialIndex = Math.max(
+    0,
+    plans.findIndex((plan) => plan.popular)
+  );
+  const [index, setIndex] = React.useState(initialIndex);
+  const touchStartX = React.useRef<number | null>(null);
+
+  const goTo = (i: number) => setIndex(Math.min(Math.max(i, 0), plans.length - 1));
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (deltaX < -SWIPE_THRESHOLD) goTo(index + 1);
+    else if (deltaX > SWIPE_THRESHOLD) goTo(index - 1);
+  };
+
+  return (
+    <div className="sm:hidden">
+      {/* pt-4 gives the "Most Popular" badge (positioned `-top-3` relative to
+          the card) room to sit above the card without being clipped — this
+          wrapper needs overflow-hidden on the x-axis to mask the sliding
+          track, which also clips the y-axis unless padded. */}
+      <div className="overflow-hidden pt-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <motion.div
+          className="flex"
+          animate={{ x: `-${index * 100}%` }}
+          transition={{ type: "spring", stiffness: 300, damping: 30 }}
+        >
+          {plans.map((plan) => (
+            <div key={plan.name} className="w-full shrink-0 px-1">
+              <div
+                className={cn(
+                  "relative flex h-full flex-col rounded-xl border bg-neutral-800/50 p-4 shadow-sm",
+                  plan.popular ? "border-primary/50 ring-1 ring-primary/30" : "border-neutral-800"
+                )}
+              >
+                <PricingCardBody plan={plan} />
+              </div>
+            </div>
+          ))}
+        </motion.div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-center gap-2">
+        {plans.map((plan, i) => (
+          <button
+            key={plan.name}
+            type="button"
+            onClick={() => goTo(i)}
+            aria-label={`Go to ${plan.name} slide`}
+            aria-current={i === index}
+            className={cn(
+              "h-2 rounded-full transition-all",
+              i === index ? "w-5 bg-primary" : "w-2 bg-neutral-700"
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function PricingTiers({
@@ -35,7 +144,9 @@ export function PricingTiers({
         {subtitle && <p className="mt-2 text-sm text-neutral-400 sm:mt-3 sm:text-base">{subtitle}</p>}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:gap-5 lg:grid-cols-5">
+      <PricingCarousel plans={plans} />
+
+      <div className="hidden sm:grid sm:grid-cols-2 sm:gap-4 md:gap-5 lg:grid-cols-5">
         {plans.map((plan, index) => (
           <motion.div
             key={plan.name}
@@ -54,32 +165,7 @@ export function PricingTiers({
               plan.popular ? "border-primary/50 ring-1 ring-primary/30" : "border-neutral-800"
             )}
           >
-            {plan.popular && (
-              <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white">
-                Most Popular
-              </span>
-            )}
-            <h4 className="text-base font-semibold text-neutral-50">{plan.name}</h4>
-            <p className="mt-1 text-sm text-neutral-400">{plan.description}</p>
-            <p className="mt-3 text-xl font-bold tracking-tight text-neutral-50 sm:mt-4 sm:text-2xl md:mt-5">
-              {plan.price}
-            </p>
-            <ul className="mt-3 flex flex-1 flex-col gap-2 sm:mt-4 md:mt-5 md:gap-2.5">
-              {plan.features.map((feature) => (
-                <li key={feature} className="flex items-center gap-2 text-sm text-neutral-400">
-                  <CheckIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-            <ButtonLink
-              href="#contact"
-              variant={plan.popular ? "primary" : "outline"}
-              size="sm"
-              className="mt-4 w-full sm:mt-5 md:mt-6"
-            >
-              Get a Quote
-            </ButtonLink>
+            <PricingCardBody plan={plan} />
           </motion.div>
         ))}
       </div>

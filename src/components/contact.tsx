@@ -23,10 +23,47 @@ function InstagramIcon(props: React.ComponentProps<"svg">) {
   );
 }
 
+const INSTAGRAM_USERNAME = "sujalmakesstuff";
 const INSTAGRAM_HANDLE = "@sujalmakesstuff";
 const INSTAGRAM_URL = "https://instagram.com/sujalmakesstuff";
+const PHOTOGRAPHY_INSTAGRAM_USERNAME = "photographywithsujal";
 const PHOTOGRAPHY_INSTAGRAM_HANDLE = "@photographywithsujal";
 const PHOTOGRAPHY_INSTAGRAM_URL = "https://instagram.com/photographywithsujal";
+
+// Instagram's app only registers the `instagram://` scheme on mobile OSes, so
+// desktop just falls through to the normal href/target=_blank navigation
+// below. On mobile, we try the app deep link first; if the app isn't
+// installed, the OS silently no-ops the navigation and the tab stays
+// visible, so a still-visible page after the timeout means "fall back to
+// the web profile". If the app *did* open, the tab gets backgrounded
+// (document.hidden flips true) before the timeout fires, and the
+// visibilitychange listener cancels the fallback.
+function openInstagramApp(e: React.MouseEvent<HTMLAnchorElement>, username: string) {
+  const isMobile =
+    typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!isMobile) return;
+
+  e.preventDefault();
+
+  const webUrl = `https://instagram.com/${username}`;
+  const appUrl = `instagram://user?username=${username}`;
+
+  const fallbackTimer = setTimeout(() => {
+    if (!document.hidden) {
+      window.location.href = webUrl;
+    }
+  }, 1500);
+
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden) clearTimeout(fallbackTimer);
+    },
+    { once: true }
+  );
+
+  window.location.href = appUrl;
+}
 const WEB3FORMS_ACCESS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ?? "";
 
 const LOOKING_FOR_OPTIONS = [
@@ -338,6 +375,7 @@ export function ContactSection() {
             href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => openInstagramApp(e, INSTAGRAM_USERNAME)}
             variant="outline"
             theme="light"
             size="sm"
@@ -349,6 +387,7 @@ export function ContactSection() {
             href={PHOTOGRAPHY_INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => openInstagramApp(e, PHOTOGRAPHY_INSTAGRAM_USERNAME)}
             variant="outline"
             theme="light"
             size="sm"

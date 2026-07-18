@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+import { AnimatePresence, motion, type Variants } from "framer-motion";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface PortfolioItem {
   src: string;
@@ -149,13 +149,50 @@ function ParallaxCard({
   );
 }
 
+// x offset is intentionally small (not a full viewport width) — the modal
+// box is only as wide as the current photo (w-auto object-contain), so a
+// large offset would overshoot past the surrounding backdrop before the
+// overflow-hidden wrapper clips it, reading as a jump instead of a slide.
+const slideVariants: Variants = {
+  enter: (direction: number) => ({ x: direction > 0 ? 60 : -60, opacity: 0 }),
+  center: { x: 0, opacity: 1 },
+  exit: (direction: number) => ({ x: direction > 0 ? -60 : 60, opacity: 0 }),
+};
+
+// Swipe past the last/first photo loops to the other end, matching the
+// custom-3d-printing gallery's lightbox for consistent behavior.
+const SWIPE_THRESHOLD = 50;
+
 export function PortfolioGallery() {
-  const [active, setActive] = React.useState<number | null>(null);
+  const [[active, direction], setActive] = React.useState<
+    [number | null, number]
+  >([null, 0]);
+  const touchStartX = React.useRef<number | null>(null);
+
+  const paginate = React.useCallback((dir: number) => {
+    setActive(([current]) => {
+      if (current === null) return [current, dir];
+      return [(current + dir + items.length) % items.length, dir];
+    });
+  }, []);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (deltaX > SWIPE_THRESHOLD) paginate(-1);
+    else if (deltaX < -SWIPE_THRESHOLD) paginate(1);
+  };
 
   React.useEffect(() => {
     if (active === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActive(null);
+      if (e.key === "Escape") setActive([null, 0]);
+      if (e.key === "ArrowRight") paginate(1);
+      if (e.key === "ArrowLeft") paginate(-1);
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -163,7 +200,7 @@ export function PortfolioGallery() {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [active]);
+  }, [active, paginate]);
 
   return (
     <>
@@ -173,7 +210,7 @@ export function PortfolioGallery() {
             key={item.src}
             item={item}
             index={index}
-            onOpen={() => setActive(index)}
+            onOpen={() => setActive([index, 0])}
           />
         ))}
       </div>
@@ -184,7 +221,7 @@ export function PortfolioGallery() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setActive(null)}
+            onClick={() => setActive([null, 0])}
             className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
           >
             <motion.div
@@ -193,40 +230,74 @@ export function PortfolioGallery() {
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] as const }}
               onClick={(e) => e.stopPropagation()}
-              className="relative flex max-h-[90vh] max-w-3xl flex-col items-center"
+              className="group relative flex max-h-[90vh] max-w-3xl flex-col items-center"
             >
               <button
                 type="button"
-                onClick={() => setActive(null)}
+                onClick={() => setActive([null, 0])}
                 aria-label="Close"
                 className="absolute -top-4 right-0 z-10 flex h-9 w-9 -translate-y-full items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-primary hover:text-primary"
               >
                 <X className="h-4 w-4" />
               </button>
-              {(() => {
-                const item = items[active];
-                return (
-                  <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-800/80">
-                    <Image
-                      src={item.src}
-                      alt={item.alt}
-                      width={item.width}
-                      height={item.height}
-                      sizes="90vw"
-                      className="max-h-[75vh] w-auto object-contain"
-                      priority
-                    />
-                    <div className="flex flex-col gap-1 p-4">
-                      <span className="text-xs font-medium uppercase tracking-wider text-primary">
-                        {item.category}
-                      </span>
-                      <span className="text-lg font-semibold text-neutral-50">
-                        {item.title}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })()}
+
+              <button
+                type="button"
+                onClick={() => paginate(-1)}
+                aria-label="Previous photo"
+                className="absolute left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-900/80 text-neutral-300 opacity-100 transition-opacity hover:border-primary hover:text-primary sm:opacity-0 sm:group-hover:opacity-100"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => paginate(1)}
+                aria-label="Next photo"
+                className="absolute right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-700 bg-neutral-900/80 text-neutral-300 opacity-100 transition-opacity hover:border-primary hover:text-primary sm:opacity-0 sm:group-hover:opacity-100"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+
+              <div
+                onTouchStart={onTouchStart}
+                onTouchEnd={onTouchEnd}
+                className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-800/80"
+              >
+                <AnimatePresence mode="wait" initial={false} custom={direction}>
+                  {(() => {
+                    const item = items[active];
+                    return (
+                      <motion.div
+                        key={active}
+                        custom={direction}
+                        variants={slideVariants}
+                        initial="enter"
+                        animate="center"
+                        exit="exit"
+                        transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] as const }}
+                      >
+                        <Image
+                          src={item.src}
+                          alt={item.alt}
+                          width={item.width}
+                          height={item.height}
+                          sizes="90vw"
+                          className="max-h-[75vh] w-auto object-contain"
+                          priority
+                        />
+                        <div className="flex flex-col gap-1 p-4">
+                          <span className="text-xs font-medium uppercase tracking-wider text-primary">
+                            {item.category}
+                          </span>
+                          <span className="text-lg font-semibold text-neutral-50">
+                            {item.title}
+                          </span>
+                        </div>
+                      </motion.div>
+                    );
+                  })()}
+                </AnimatePresence>
+              </div>
             </motion.div>
           </motion.div>
         )}
