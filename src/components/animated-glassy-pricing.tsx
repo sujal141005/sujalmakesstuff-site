@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion, type Variants } from "framer-motion";
+import { motion, useMotionValue, animate, type Variants, type PanInfo } from "framer-motion";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui/button";
@@ -53,31 +53,61 @@ function PricingCardBody({ plan }: { plan: PricingTier }) {
   );
 }
 
-const SWIPE_THRESHOLD = 50;
+const SNAP_TRANSITION = { type: "spring", stiffness: 300, damping: 30 } as const;
 
 // Mobile-only (rendered `sm:hidden`, parallel to the `hidden sm:grid` desktop
 // layout below): one card per slide instead of the desktop grid, since
 // stacking every tier vertically on a narrow screen made these sections
 // much longer than they needed to be.
+//
+// Drag-driven rather than swipe-detected: `x` is a motion value shared with
+// the track's `drag="x"`, so the track follows the finger 1:1 while dragging
+// (with elastic give past the first/last card). onDragEnd projects where
+// momentum would carry the drag (offset + velocity, not a fixed distance
+// threshold) to pick the nearest card, then springs there from whatever
+// position the finger let go at.
 function PricingCarousel({ plans }: { plans: PricingTier[] }) {
   const initialIndex = Math.max(
     0,
     plans.findIndex((plan) => plan.popular)
   );
   const [index, setIndex] = React.useState(initialIndex);
-  const touchStartX = React.useRef<number | null>(null);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = React.useState(0);
+  const x = useMotionValue(0);
 
-  const goTo = (i: number) => setIndex(Math.min(Math.max(i, 0), plans.length - 1));
+  React.useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => setWidth(el.offsetWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
-  const onTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0]?.clientX ?? null;
+  // Keep the track aligned with the current card when the viewport is
+  // resized — snap instantly, no spring, since this isn't a user drag.
+  React.useEffect(() => {
+    if (!width) return;
+    x.set(-index * width);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [width]);
+
+  const snapTo = (i: number) => {
+    const clamped = Math.min(Math.max(i, 0), plans.length - 1);
+    setIndex(clamped);
+    animate(x, -clamped * width, SNAP_TRANSITION);
   };
-  const onTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null) return;
-    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (deltaX < -SWIPE_THRESHOLD) goTo(index + 1);
-    else if (deltaX > SWIPE_THRESHOLD) goTo(index - 1);
+
+  const onDragEnd = (_event: PointerEvent | MouseEvent | TouchEvent, info: PanInfo) => {
+    if (!width) return;
+    // Project where the drag would land half a beat after release so a
+    // fast flick can carry across a card even with a small offset, while a
+    // slow deliberate drag snaps purely on how far the card has moved.
+    const projected = info.offset.x + info.velocity.x * 0.2;
+    const deltaCards = Math.round(-projected / width);
+    snapTo(index + deltaCards);
   };
 
   return (
@@ -86,11 +116,15 @@ function PricingCarousel({ plans }: { plans: PricingTier[] }) {
           the card) room to sit above the card without being clipped — this
           wrapper needs overflow-hidden on the x-axis to mask the sliding
           track, which also clips the y-axis unless padded. */}
-      <div className="overflow-hidden pt-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div ref={containerRef} className="overflow-hidden pt-4">
         <motion.div
-          className="flex"
-          animate={{ x: `-${index * 100}%` }}
-          transition={{ type: "spring", stiffness: 300, damping: 30 }}
+          className="flex cursor-grab active:cursor-grabbing"
+          style={{ x }}
+          drag="x"
+          dragConstraints={{ left: -(plans.length - 1) * width, right: 0 }}
+          dragElastic={0.2}
+          dragMomentum={false}
+          onDragEnd={onDragEnd}
         >
           {plans.map((plan) => (
             <div key={plan.name} className="w-full shrink-0 px-1">
@@ -112,7 +146,7 @@ function PricingCarousel({ plans }: { plans: PricingTier[] }) {
           <button
             key={plan.name}
             type="button"
-            onClick={() => goTo(i)}
+            onClick={() => snapTo(i)}
             aria-label={`Go to ${plan.name} slide`}
             aria-current={i === index}
             className={cn(
