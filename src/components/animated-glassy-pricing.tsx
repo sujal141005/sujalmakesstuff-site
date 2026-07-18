@@ -28,14 +28,14 @@ export function PricingTiers({
 }) {
   return (
     <div className="w-full">
-      <div className="mx-auto mb-10 max-w-2xl text-center">
-        <h3 className="text-2xl font-bold tracking-tight text-neutral-50 md:text-3xl">
+      <div className="mx-auto mb-6 max-w-2xl text-center sm:mb-8 md:mb-10">
+        <h3 className="text-xl font-bold tracking-tight text-neutral-50 sm:text-2xl md:text-3xl">
           {title}
         </h3>
-        {subtitle && <p className="mt-3 text-neutral-400">{subtitle}</p>}
+        {subtitle && <p className="mt-2 text-sm text-neutral-400 sm:mt-3 sm:text-base">{subtitle}</p>}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:gap-5 lg:grid-cols-5">
         {plans.map((plan, index) => (
           <motion.div
             key={plan.name}
@@ -50,7 +50,7 @@ export function PricingTiers({
               transition: { duration: 0.25, ease: "easeOut" },
             }}
             className={cn(
-              "relative flex flex-col rounded-xl border bg-neutral-800/50 p-6 shadow-sm",
+              "relative flex flex-col rounded-xl border bg-neutral-800/50 p-4 shadow-sm sm:p-5 md:p-6",
               plan.popular ? "border-primary/50 ring-1 ring-primary/30" : "border-neutral-800"
             )}
           >
@@ -61,10 +61,10 @@ export function PricingTiers({
             )}
             <h4 className="text-base font-semibold text-neutral-50">{plan.name}</h4>
             <p className="mt-1 text-sm text-neutral-400">{plan.description}</p>
-            <p className="mt-5 text-2xl font-bold tracking-tight text-neutral-50">
+            <p className="mt-3 text-xl font-bold tracking-tight text-neutral-50 sm:mt-4 sm:text-2xl md:mt-5">
               {plan.price}
             </p>
-            <ul className="mt-5 flex flex-1 flex-col gap-2.5">
+            <ul className="mt-3 flex flex-1 flex-col gap-2 sm:mt-4 md:mt-5 md:gap-2.5">
               {plan.features.map((feature) => (
                 <li key={feature} className="flex items-center gap-2 text-sm text-neutral-400">
                   <CheckIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
@@ -76,7 +76,7 @@ export function PricingTiers({
               href="#contact"
               variant={plan.popular ? "primary" : "outline"}
               size="sm"
-              className="mt-6 w-full"
+              className="mt-4 w-full sm:mt-5 md:mt-6"
             >
               Get a Quote
             </ButtonLink>
@@ -115,11 +115,11 @@ export function RateTable({
 }) {
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <div className="mb-8 text-center">
-        <h3 className="text-2xl font-bold tracking-tight text-neutral-50 md:text-3xl">
+      <div className="mb-6 text-center sm:mb-7 md:mb-8">
+        <h3 className="text-xl font-bold tracking-tight text-neutral-50 sm:text-2xl md:text-3xl">
           {title}
         </h3>
-        {subtitle && <p className="mt-3 text-neutral-400">{subtitle}</p>}
+        {subtitle && <p className="mt-2 text-sm text-neutral-400 sm:mt-3 sm:text-base">{subtitle}</p>}
       </div>
 
       <motion.div
@@ -135,7 +135,7 @@ export function RateTable({
             variants={rowVariants}
             whileHover={{ backgroundColor: "rgba(255,255,255,0.03)" }}
             className={cn(
-              "flex items-center justify-between gap-4 px-6 py-4",
+              "flex items-center justify-between gap-4 px-4 py-3 sm:px-5 sm:py-3.5 md:px-6 md:py-4",
               index !== rows.length - 1 && "border-b border-neutral-800"
             )}
           >
@@ -147,7 +147,7 @@ export function RateTable({
 
       {note && <p className="mt-4 text-center text-sm text-neutral-500">{note}</p>}
 
-      <div className="mt-6 text-center">
+      <div className="mt-4 text-center sm:mt-5 md:mt-6">
         <ButtonLink href="#contact" size="sm">
           Get a Quote
         </ButtonLink>

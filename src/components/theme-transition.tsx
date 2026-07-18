@@ -15,7 +15,7 @@ export function ThemeTransition() {
   return (
     <div
       aria-hidden="true"
-      className="h-[80vh] min-h-[520px] w-full"
+      className="h-[35vh] min-h-[220px] w-full sm:h-[55vh] sm:min-h-[360px] md:h-[80vh] md:min-h-[520px]"
       style={{
         background:
           "linear-gradient(in oklab, #181310 0%, #120d0a 18%, #4a4235 50%, #ad9a78 75%, #d8c7a3 90%, #f0e2c4 100%)",

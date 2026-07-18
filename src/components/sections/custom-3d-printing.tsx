@@ -61,7 +61,7 @@ export function Custom3DPrintingSection() {
   return (
     <section
       id="printing"
-      className="relative border-t border-neutral-800 bg-neutral-900 py-24 md:py-32"
+      className="relative border-t border-neutral-800 bg-neutral-900 py-14 sm:py-20 md:py-32"
     >
       {/* Tapers toward the warm tone the gradient transition zone picks up
           from, so the handoff starts well before the dedicated zone begins —
@@ -81,7 +81,7 @@ export function Custom3DPrintingSection() {
         whileInView={{ opacity: 1 }}
         viewport={{ once: true, amount: 0.3 }}
         transition={{ duration: 0.6 }}
-        className="relative mb-20 h-[500px] overflow-hidden md:h-[560px] lg:h-[600px]"
+        className="relative mb-12 h-[340px] overflow-hidden sm:mb-16 sm:h-[420px] md:mb-20 md:h-[560px] lg:h-[600px]"
       >
         {/* Glow painted first (behind, z-0) so it sits behind the robot
             instead of washing over it. ellipse + closest-side gives each
@@ -130,7 +130,7 @@ export function Custom3DPrintingSection() {
             <h2 className="mt-3 text-2xl font-bold tracking-tight text-neutral-50 sm:text-3xl md:text-4xl">
               From file to part, fast
             </h2>
-            <p className="mt-4 text-neutral-400">
+            <p className="mt-3 text-sm text-neutral-400 sm:mt-4 sm:text-base">
               In-house printing on a Bambu Lab A1, Mini, and X2D — parts,
               props, and gifts printed to spec.
             </p>
@@ -141,25 +141,25 @@ export function Custom3DPrintingSection() {
       <div className="relative mx-auto max-w-6xl px-4 md:px-6">
         <ServiceCards services={services} />
 
-        <div className="mx-auto mt-20 max-w-2xl text-center">
-          <h3 className="text-2xl font-bold tracking-tight text-neutral-50 md:text-3xl">
+        <div className="mx-auto mt-12 max-w-2xl text-center sm:mt-16 md:mt-20">
+          <h3 className="text-xl font-bold tracking-tight text-neutral-50 sm:text-2xl md:text-3xl">
             Printing rates
           </h3>
-          <p className="mt-5 text-4xl font-bold tracking-tight text-neutral-50 md:text-5xl">
+          <p className="mt-3 text-3xl font-bold tracking-tight text-neutral-50 sm:mt-4 sm:text-4xl md:mt-5 md:text-5xl">
             Starting at $15
           </p>
-          <p className="mt-4 text-neutral-400">
+          <p className="mt-2 text-sm text-neutral-400 sm:mt-3 sm:text-base md:mt-4">
             Exact pricing depends on your project — tell me about it below
             for a custom quote.
           </p>
-          <div className="mt-6">
+          <div className="mt-4 sm:mt-5 md:mt-6">
             <ButtonLink href="#contact" size="sm">
               Get a Quote
             </ButtonLink>
           </div>
         </div>
 
-        <div className="mt-20">
+        <div className="mt-12 sm:mt-16 md:mt-20">
           <ExpandableGallery />
         </div>
       </div>

@@ -115,14 +115,14 @@ export function HeroGeometric() {
         />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-4xl px-4 py-24 md:px-6">
+      <div className="relative z-10 mx-auto max-w-4xl px-4 py-16 sm:py-20 md:px-6 md:py-24">
         <div className="mx-auto max-w-2xl text-center">
           <motion.div
             custom={0}
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-1.5 backdrop-blur-sm"
+            className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-1.5 backdrop-blur-sm sm:mb-8"
           >
             <Camera className="h-3.5 w-3.5 text-primary" strokeWidth={2.5} />
             <span className="text-sm font-medium tracking-wide text-neutral-300">
@@ -135,7 +135,7 @@ export function HeroGeometric() {
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="mb-6 text-4xl font-bold leading-tight tracking-tight text-neutral-50 sm:text-5xl md:text-6xl"
+            className="mb-4 text-3xl font-bold leading-tight tracking-tight text-neutral-50 sm:mb-6 sm:text-4xl md:text-5xl lg:text-6xl"
           >
             Photography, video &amp; drone work —
             <br />
@@ -147,7 +147,7 @@ export function HeroGeometric() {
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="mx-auto mb-10 max-w-xl text-base leading-relaxed text-neutral-400 md:text-lg"
+            className="mx-auto mb-8 max-w-xl text-sm leading-relaxed text-neutral-400 sm:mb-10 sm:text-base md:text-lg"
           >
             Real estate media, portraits, pets, and events shot across the GTA —
             paired with in-house custom 3D printing on Bambu Lab hardware for

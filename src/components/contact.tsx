@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Mail, Check, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Check, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { ButtonLink, Button } from "@/components/ui/button";
 
 function InstagramIcon(props: React.ComponentProps<"svg">) {
@@ -23,9 +23,10 @@ function InstagramIcon(props: React.ComponentProps<"svg">) {
   );
 }
 
-const CONTACT_EMAIL = "hello@sujalmakesstuff.com";
 const INSTAGRAM_HANDLE = "@sujalmakesstuff";
 const INSTAGRAM_URL = "https://instagram.com/sujalmakesstuff";
+const PHOTOGRAPHY_INSTAGRAM_HANDLE = "@photographywithsujal";
+const PHOTOGRAPHY_INSTAGRAM_URL = "https://instagram.com/photographywithsujal";
 const WEB3FORMS_ACCESS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ?? "";
 
 const LOOKING_FOR_OPTIONS = [
@@ -135,7 +136,7 @@ export function ContactSection() {
   const isSubmitting = status === "submitting";
 
   return (
-    <section id="contact" className="relative overflow-hidden bg-warm-50 py-24 md:py-32">
+    <section id="contact" className="relative overflow-hidden bg-warm-50 py-14 sm:py-20 md:py-32">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_50%_100%,rgba(217,154,61,0.14),transparent)]" />
 
       <div className="relative mx-auto max-w-2xl px-4 md:px-6">
@@ -149,10 +150,10 @@ export function ContactSection() {
           <span className="text-sm font-semibold uppercase tracking-wider text-primary">
             Contact
           </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-warm-900 md:text-4xl">
+          <h2 className="mt-3 text-2xl font-bold tracking-tight text-warm-900 sm:text-3xl md:text-4xl">
             Let&apos;s make something
           </h2>
-          <p className="mt-4 text-warm-600">
+          <p className="mt-3 text-sm text-warm-600 sm:mt-4 sm:text-base">
             Tell me about your listing, session, or print job and I&apos;ll
             get back to you with pricing and availability — usually within a
             day.
@@ -167,7 +168,7 @@ export function ContactSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="mt-10 rounded-2xl border border-warm-200 bg-warm-100/70 p-6 backdrop-blur-sm md:p-8"
+          className="mt-6 rounded-2xl border border-warm-200 bg-warm-100/70 p-5 backdrop-blur-sm sm:mt-8 sm:p-6 md:mt-10 md:p-8"
         >
           <input
             type="checkbox"
@@ -178,7 +179,7 @@ export function ContactSection() {
             autoComplete="off"
           />
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
             <div className="flex flex-col gap-2">
               <label htmlFor="name" className="text-sm font-medium text-warm-700">
                 Your name
@@ -207,9 +208,9 @@ export function ContactSection() {
             </div>
           </div>
 
-          <fieldset className="mt-6">
+          <fieldset className="mt-4 sm:mt-5 md:mt-6">
             <legend className="text-sm font-medium text-warm-700">I&apos;m looking for...</legend>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2 sm:mt-3">
               {LOOKING_FOR_OPTIONS.map((option) => {
                 const isSelected = selected.includes(option);
                 return (
@@ -243,7 +244,7 @@ export function ContactSection() {
                 transition={{ duration: 0.3, ease: [0.25, 0.4, 0.25, 1] as const }}
                 className="overflow-hidden"
               >
-                <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-2 sm:gap-5 md:mt-6">
                   <div className="flex flex-col gap-2">
                     <label htmlFor="purchase_type" className="text-sm font-medium text-warm-700">
                       Personal / Business / Bulk or resale
@@ -279,7 +280,7 @@ export function ContactSection() {
             )}
           </AnimatePresence>
 
-          <div className="mt-6 flex flex-col gap-2">
+          <div className="mt-4 flex flex-col gap-2 sm:mt-5 md:mt-6">
             <label htmlFor="message" className="text-sm font-medium text-warm-700">
               Tell me a bit about the project
             </label>
@@ -293,7 +294,7 @@ export function ContactSection() {
             />
           </div>
 
-          <Button type="submit" theme="light" disabled={isSubmitting} className="mt-6 w-full">
+          <Button type="submit" theme="light" disabled={isSubmitting} className="mt-4 w-full sm:mt-5 md:mt-6">
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -332,11 +333,7 @@ export function ContactSection() {
           </AnimatePresence>
         </motion.form>
 
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <ButtonLink href={`mailto:${CONTACT_EMAIL}`} variant="outline" theme="light" size="sm">
-            <Mail className="h-4 w-4" />
-            Email Me
-          </ButtonLink>
+        <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:mt-7 sm:flex-row md:mt-8">
           <ButtonLink
             href={INSTAGRAM_URL}
             target="_blank"
@@ -347,6 +344,17 @@ export function ContactSection() {
           >
             <InstagramIcon className="h-4 w-4" />
             {INSTAGRAM_HANDLE}
+          </ButtonLink>
+          <ButtonLink
+            href={PHOTOGRAPHY_INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="outline"
+            theme="light"
+            size="sm"
+          >
+            <InstagramIcon className="h-4 w-4" />
+            {PHOTOGRAPHY_INSTAGRAM_HANDLE}
           </ButtonLink>
         </div>
       </div>

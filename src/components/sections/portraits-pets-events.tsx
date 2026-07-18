@@ -38,22 +38,22 @@ const rows: RateRow[] = [
 
 export function PortraitsPetsEventsSection() {
   return (
-    <section id="portraits" className="border-t border-neutral-800 bg-neutral-900 py-24 md:py-32">
+    <section id="portraits" className="border-t border-neutral-800 bg-neutral-900 py-14 sm:py-20 md:py-32">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.4 }}
           transition={{ duration: 0.5 }}
-          className="mx-auto mb-16 max-w-2xl text-center"
+          className="mx-auto mb-10 max-w-2xl text-center sm:mb-12 md:mb-16"
         >
           <span className="text-sm font-semibold uppercase tracking-wider text-primary">
             Portraits, Pets &amp; Events
           </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-neutral-50 md:text-4xl">
+          <h2 className="mt-3 text-2xl font-bold tracking-tight text-neutral-50 sm:text-3xl md:text-4xl">
             Moments worth keeping
           </h2>
-          <p className="mt-4 text-neutral-400">
+          <p className="mt-3 text-sm text-neutral-400 sm:mt-4 sm:text-base">
             Relaxed, personal sessions for people, pets, and the events that
             bring them together.
           </p>
@@ -61,7 +61,7 @@ export function PortraitsPetsEventsSection() {
 
         <ServiceCards services={services} />
 
-        <div className="mt-20">
+        <div className="mt-12 sm:mt-16 md:mt-20">
           <RateTable
             title="Session rates"
             subtitle="Final pricing depends on session length and location."

@@ -2,8 +2,10 @@
 
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import React, { useState, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useOutsideClick } from "@/hooks/use-outside-click";
 import Image from "next/image";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -13,6 +15,12 @@ interface GalleryPhoto {
   id: string;
   src: string;
   caption: string;
+  // Post-EXIF-rotation dimensions, same convention as the Portfolio
+  // section's items (see parallax-floating.tsx) — needed for the lightbox's
+  // non-`fill` <Image>, which sizes itself from these instead of `object-cover`
+  // cropping to a fixed box.
+  width: number;
+  height: number;
   rotation?: number;
   x?: number;
   y?: number;
@@ -26,6 +34,8 @@ const PHOTOS: GalleryPhoto[] = [
     id: "skull-castle",
     src: "/media/3d/IMG_9169.JPEG",
     caption: "Skull Castle Build",
+    width: 1536,
+    height: 2048,
     rotation: -15,
     x: -90,
     y: 10,
@@ -35,6 +45,8 @@ const PHOTOS: GalleryPhoto[] = [
     id: "toronto-skyline",
     src: "/media/3d/IMG_4236.JPEG",
     caption: "Custom Toronto Skyline Model",
+    width: 1536,
+    height: 2048,
     rotation: -3,
     x: -10,
     y: -15,
@@ -44,6 +56,8 @@ const PHOTOS: GalleryPhoto[] = [
     id: "winged-creature",
     src: "/media/3d/IMG_1329.JPEG",
     caption: "Custom Large Scale Sculpture",
+    width: 1536,
+    height: 2048,
     rotation: 12,
     x: 75,
     y: 5,
@@ -53,61 +67,85 @@ const PHOTOS: GalleryPhoto[] = [
     id: "spiky-dragon",
     src: "/media/3d/IMG_1338.JPEG",
     caption: "Large-Scale Multi-Part Build",
+    width: 4344,
+    height: 5792,
   },
   {
     id: "bear-skeleton",
     src: "/media/3d/IMG_1340.JPEG",
     caption: "Large-Scale Single-Plate Print",
+    width: 4344,
+    height: 5792,
   },
   {
     id: "sterilwize-cards",
     src: "/media/3d/IMG_3354.JPEG",
     caption: "Custom PCB Case Order",
+    width: 1536,
+    height: 2048,
   },
   {
     id: "agentforce-sign",
     src: "/media/3d/IMG_2153.JPEG",
     caption: "Custom Branded Display",
+    width: 1536,
+    height: 2048,
   },
   {
     id: "linkedin-collision",
     src: "/media/3d/IMG_9257.JPEG",
     caption: "Custom 2x6 Frame",
+    width: 1536,
+    height: 2048,
   },
   {
     id: "hopper-robot",
     src: "/media/3d/IMG_5542.JPEG",
     caption: "Competition Robot Build",
+    width: 4000,
+    height: 5328,
   },
   {
     id: "ball-balancing-robot",
     src: "/media/3d/IMG_3058.JPEG",
     caption: "Ball-Balancing Robot",
+    width: 1536,
+    height: 2048,
   },
   {
     id: "manga-print",
     src: "/media/3d/IMG_4836.JPEG",
     caption: "Custom Manga Print",
+    width: 1536,
+    height: 2048,
   },
   {
     id: "pokemon-lightbox",
     src: "/media/3d/IMG_4305.JPG",
     caption: "Custom Pokémon Lightbox",
+    width: 1536,
+    height: 2048,
   },
   {
     id: "cat-vase-roses",
     src: "/media/3d/IMG_9712.JPEG",
     caption: "Cat Vase with Roses",
+    width: 1536,
+    height: 2048,
   },
   {
     id: "photo-frame",
     src: "/media/3d/IMG_3309.JPEG",
     caption: "Custom Photo Frame",
+    width: 1536,
+    height: 2048,
   },
   {
     id: "battery-pack",
     src: "/media/3d/IMG_3605.JPEG",
     caption: "Custom ASA Battery Pack",
+    width: 1536,
+    height: 2048,
   },
 ];
 
@@ -131,12 +169,35 @@ const hoverTransition = {
 export function ExpandableGallery() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  // Below `sm` (640px) the teaser cards are 256px (h-64/w-64, see the card
+  // className below) — at that size the un-scaled fan offsets (spread ~165px
+  // between the leftmost and rightmost card) push the outer two cards mostly
+  // outside the ~343px available width (viewport minus the wrapper's px-4),
+  // clipping them against the container's overflow-hidden. Scaling the
+  // horizontal offsets down at narrow widths keeps the same fanned look
+  // without that clipping. Defaults to the narrow-safe scale (matches the
+  // GLOW_X_MIN pattern in custom-3d-printing.tsx) so there's no layout jump
+  // once the media query listener confirms the actual width on mount.
+  const [fanScale, setFanScale] = useState(0.6);
   const layoutGroupId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  React.useEffect(() => {
+    const mq = window.matchMedia("(min-width: 640px)");
+    const update = () => setFanScale(mq.matches ? 1 : 0.6);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   useOutsideClick(containerRef, () => {
-    if (isExpanded) {
+    // Skip while the lightbox is open: it's portaled to document.body (see
+    // below), so it isn't a DOM descendant of containerRef and every click
+    // inside it reads as "outside" — without this guard, opening a photo
+    // would also collapse the grid behind it.
+    if (isExpanded && !activeId) {
       setIsExpanded(false);
     }
   });
@@ -153,14 +214,66 @@ export function ExpandableGallery() {
     }
   }, [isExpanded]);
 
+  // Matches the Portfolio lightbox (parallax-floating.tsx): Escape closes
+  // it, and the body scroll locks while it's open.
+  React.useEffect(() => {
+    if (!activeId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [activeId]);
+
+  // Portaled to document.body for the same reason as header-1.tsx's
+  // MobileMenu: containerRef animates with Framer's `layout` prop, which
+  // applies a CSS `transform` during the expand/collapse transition, and a
+  // `transform` on an ancestor creates a new containing block for
+  // `position: fixed` descendants — the lightbox would resolve `fixed`
+  // against the animating grid instead of the viewport. Mounted (not
+  // `activeId`) gates the portal, matching the same component: the exiting
+  // instance needs to stay in the tree for AnimatePresence's exit
+  // transition, so only the AnimatePresence child's `activeId &&` should
+  // control show/hide.
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  const activePhoto = activeId ? PHOTOS.find((p) => p.id === activeId) : null;
+
   return (
     <div
       ref={wrapperRef}
-      className="relative flex w-full flex-col items-center justify-start overflow-hidden px-4 md:px-8"
+      // scroll-mt-24 (96px) exceeds the sticky header's measured 72.8px
+      // height (h-18, see header-1.tsx) so the initial reveal scroll lands
+      // just below it. This is a nice-to-have for the reveal animation only
+      // — it is NOT what prevents the overlap; see the back-button row below
+      // for the actual guarantee, which doesn't depend on the scroll
+      // animation landing anywhere in particular.
+      className="relative flex w-full scroll-mt-24 flex-col items-center justify-start px-4 md:px-8"
     >
       <LayoutGroup id={layoutGroupId}>
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center">
-          <div className="mb-2 flex h-12 w-full items-center justify-between px-4">
+          <div
+            className={cn(
+              "mb-2 flex h-12 w-full items-center justify-between bg-neutral-900 px-4",
+              // `sticky` (not just scroll-margin) pins this row a fixed
+              // 96px below the viewport top — 23px of clearance past the
+              // sticky header's real 72.8px height — for as long as it's
+              // in view. Unlike relying on the scrollIntoView animation to
+              // land in the right place, this is enforced by the browser's
+              // layout engine on every scroll frame, so it can't be thrown
+              // off by animation timing. z-40 keeps it a layer below the
+              // header's z-50 so the header always wins if they ever touch.
+              isExpanded && "sticky top-24 z-40"
+            )}
+          >
             <AnimatePresence>
               {isExpanded && (
                 <motion.button
@@ -169,7 +282,7 @@ export function ExpandableGallery() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -10 }}
                   onClick={() => setIsExpanded(false)}
-                  className="group z-50 flex items-center gap-2 text-neutral-400 transition-all hover:text-neutral-50"
+                  className="group flex items-center gap-2 text-neutral-400 transition-all hover:text-neutral-50"
                 >
                   <div className="rounded-full bg-neutral-800 p-2 text-neutral-100 transition-colors group-hover:bg-neutral-700">
                     <HugeiconsIcon icon={ArrowLeft01Icon} width={20} height={20} />
@@ -184,7 +297,14 @@ export function ExpandableGallery() {
             ref={containerRef}
             layout
             className={cn(
-              "relative w-full",
+              // overflow-hidden moved here (off the wrapper div above, kept
+              // unconditional so it still clips mid-transition too) since an
+              // overflow-hidden ancestor silently breaks `position: sticky`
+              // on the back-button row — that's the fix for the recurring
+              // navbar-overlap bug. It still clips the same rotated/offset
+              // teaser cards it always did, since they're descendants of
+              // this element either way.
+              "relative w-full overflow-hidden",
               isExpanded
                 ? "grid grid-cols-2 gap-6 px-4 md:gap-8 lg:grid-cols-3"
                 : "flex flex-col items-center justify-start pt-4"
@@ -196,7 +316,7 @@ export function ExpandableGallery() {
                 "relative",
                 isExpanded
                   ? "contents"
-                  : "mb-8 flex h-[480px] w-full items-center justify-center"
+                  : "mb-5 flex h-[320px] w-full items-center justify-center sm:mb-6 sm:h-[380px] md:mb-8 md:h-[480px]"
               )}
             >
               {PHOTOS.map((photo, index) => {
@@ -222,7 +342,7 @@ export function ExpandableGallery() {
                     // Nothing here depends on an animation actually
                     // completing to become visible.
                     animate={{
-                      x: !isExpanded ? photo.x || 0 : 0,
+                      x: !isExpanded ? (photo.x || 0) * fanScale : 0,
                       y: !isExpanded ? photo.y || 0 : 0,
                       rotate: !isExpanded ? photo.rotation || 0 : 0,
                       zIndex: !isExpanded
@@ -252,9 +372,11 @@ export function ExpandableGallery() {
                       "cursor-pointer",
                       isExpanded
                         ? "relative aspect-square"
-                        : "absolute h-52 w-52 md:h-72 md:w-72"
+                        : "absolute h-64 w-64 sm:h-72 sm:w-72"
                     )}
-                    onClick={() => !isExpanded && setIsExpanded(true)}
+                    onClick={() =>
+                      isExpanded ? setActiveId(photo.id) : setIsExpanded(true)
+                    }
                   >
                     <motion.div
                       layoutId={`image-inner-${photo.id}`}
@@ -332,6 +454,57 @@ export function ExpandableGallery() {
           </motion.div>
         </div>
       </LayoutGroup>
+
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {activePhoto && (
+              <motion.div
+                key="gallery-lightbox-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setActiveId(null)}
+                className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 12 }}
+                  transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative flex max-h-[90vh] max-w-3xl flex-col items-center"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveId(null)}
+                    aria-label="Close"
+                    className="absolute -top-4 right-0 z-10 flex h-9 w-9 -translate-y-full items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-primary hover:text-primary"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                  <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-800/80">
+                    <Image
+                      src={activePhoto.src}
+                      alt={activePhoto.caption}
+                      width={activePhoto.width}
+                      height={activePhoto.height}
+                      sizes="90vw"
+                      className="max-h-[75vh] w-auto object-contain"
+                      priority
+                    />
+                    <div className="flex flex-col gap-1 p-4">
+                      <span className="text-lg font-semibold text-neutral-50">
+                        {activePhoto.caption}
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 }

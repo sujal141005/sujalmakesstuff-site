@@ -12,7 +12,7 @@ export interface Service {
 
 export function ServiceCards({ services }: { services: Service[] }) {
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
       {services.map((service, index) => (
         <motion.div
           key={service.title}
@@ -26,9 +26,9 @@ export function ServiceCards({ services }: { services: Service[] }) {
             boxShadow: "0 24px 48px -16px rgba(0,0,0,0.55)",
             transition: { duration: 0.25, ease: "easeOut" },
           }}
-          className="group flex flex-col rounded-xl border border-neutral-800 bg-neutral-800/50 p-6 shadow-sm transition-colors duration-300 hover:border-neutral-700"
+          className="group flex flex-col rounded-xl border border-neutral-800 bg-neutral-800/50 p-4 shadow-sm transition-colors duration-300 hover:border-neutral-700 sm:p-5 lg:p-6"
         >
-          <div className="mb-6 flex items-start justify-between">
+          <div className="mb-4 flex items-start justify-between sm:mb-5 lg:mb-6">
             <span className="font-mono text-xs text-neutral-500">({service.number})</span>
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-white">
               <service.icon className="h-5 w-5" strokeWidth={1.75} />
